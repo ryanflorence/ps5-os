@@ -51,6 +51,7 @@ enum HapticCue {
 @MainActor
 final class HapticsAndLEDs {
     private weak var controller: GCController?
+    private let usbVoiceCoil = DualSenseVoiceCoilAudio()
     private var defaultEngine: CHHapticEngine?
     private var leftEngine: CHHapticEngine?
     private var rightEngine: CHHapticEngine?
@@ -65,7 +66,10 @@ final class HapticsAndLEDs {
     func attach(controller: GCController) {
         detach()
         self.controller = controller
-        setupHapticEngines(for: controller)
+        usbVoiceCoil.startIfAvailable()
+        if !usbVoiceCoil.isReady {
+            setupHapticEngines(for: controller)
+        }
         controller.playerIndex = .index1
         setLightbar(.normal)
         applyDefaultTriggers()
@@ -73,6 +77,7 @@ final class HapticsAndLEDs {
 
     func detach() {
         pulseResetTask?.cancel()
+        usbVoiceCoil.stop()
         defaultEngine?.stop(completionHandler: nil)
         leftEngine?.stop(completionHandler: nil)
         rightEngine?.stop(completionHandler: nil)
@@ -102,7 +107,8 @@ final class HapticsAndLEDs {
     }
 
     private func configureAndStart(_ engine: CHHapticEngine) {
-        engine.isAutoShutdownEnabled = true
+        // Keep auto-shutdown OFF so CoreHaptics doesn't tear itself down while PS5 OS runs in the background.
+        engine.isAutoShutdownEnabled = false
         engine.resetHandler = { [weak engine] in
             try? engine?.start()
         }
@@ -173,6 +179,11 @@ final class HapticsAndLEDs {
 
     func play(_ cue: HapticCue) {
         guard hapticsEnabled else { return }
+        // Prefer direct 4-channel DualSense USB voice-coil audio when connected via USB —
+        // it works 100% reliably in the background across window switches (CoreHaptics suspends in background).
+        if usbVoiceCoil.play(cue) {
+            return
+        }
         switch cue {
         case .microTick:
             playTransient(engine: defaultEngine, intensity: 0.24, sharpness: 0.85)
@@ -289,12 +300,19 @@ final class HapticsAndLEDs {
     private func playPattern(engine: CHHapticEngine?, events: [CHHapticEvent]) {
         guard let engine else { return }
         do {
-            try engine.start()
             let pattern = try CHHapticPattern(events: events, parameters: [])
             let player = try engine.makePlayer(with: pattern)
             try player.start(atTime: CHHapticTimeImmediate)
         } catch {
-            // Haptics are optional feedback; never fail the action path.
+            // Try starting once if engine had stopped
+            do {
+                try engine.start()
+                let pattern = try CHHapticPattern(events: events, parameters: [])
+                let player = try engine.makePlayer(with: pattern)
+                try player.start(atTime: CHHapticTimeImmediate)
+            } catch {
+                PS5Log.error("CoreHaptics playPattern failed: \(error.localizedDescription)")
+            }
         }
     }
 }
