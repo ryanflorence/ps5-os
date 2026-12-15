@@ -118,11 +118,11 @@ final class SoundEffects {
 
         func appendU32(_ v: UInt32) {
             var le = v.littleEndian
-            wav.append(UnsafeBufferPointer(start: &le, count: 1))
+            withUnsafeBytes(of: &le) { wav.append(contentsOf: $0) }
         }
         func appendU16(_ v: UInt16) {
             var le = v.littleEndian
-            wav.append(UnsafeBufferPointer(start: &le, count: 1))
+            withUnsafeBytes(of: &le) { wav.append(contentsOf: $0) }
         }
 
         wav.append(contentsOf: "RIFF".utf8)
