@@ -17,6 +17,7 @@ struct PS5OSMain {
 final class PS5OSAppDelegate: NSObject, NSApplicationDelegate {
     private let appState = AppState()
     private let feedback = HapticsAndLEDs()
+    private let sounds = SoundEffects()
     private let events = EventSynthesizer()
     private let windows = WindowInspector()
 
@@ -34,7 +35,8 @@ final class PS5OSAppDelegate: NSObject, NSApplicationDelegate {
         cursor: cursor,
         dictation: dictation,
         clipboard: clipboard,
-        feedback: feedback
+        feedback: feedback,
+        sounds: sounds
     )
 
     private var statusItem: NSStatusItem?
@@ -128,6 +130,17 @@ final class PS5OSAppDelegate: NSObject, NSApplicationDelegate {
                 onToggleHandsFreeDictation: { [weak self] in
                     self?.popover?.performClose(nil)
                     self?.router.toggleHandsFreeDictation()
+                },
+                onPreviewWindowSound: { [weak self] style in
+                    guard let self else { return }
+                    switch style {
+                    case .controllerTick:
+                        self.feedback.play(.controllerPaperTick)
+                    case .controllerPaper:
+                        self.feedback.play(.controllerPaperBrush)
+                    default:
+                        self.sounds.playWindowSwitch(style: style)
+                    }
                 },
                 onTestHaptics: { [weak self] in
                     self?.feedback.play(.confirm)

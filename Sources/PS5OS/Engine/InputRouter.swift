@@ -57,6 +57,7 @@ final class InputRouter {
     private let dictation: DictationEngine
     private let clipboard: ClipboardHistory
     private let feedback: HapticsAndLEDs
+    private let sounds: SoundEffects
 
     private var prev: ControllerSnapshot?
     private var latestRaw: ControllerSnapshot?
@@ -147,7 +148,8 @@ final class InputRouter {
         cursor: CursorEngine,
         dictation: DictationEngine,
         clipboard: ClipboardHistory,
-        feedback: HapticsAndLEDs
+        feedback: HapticsAndLEDs,
+        sounds: SoundEffects
     ) {
         self.appState = appState
         self.events = events
@@ -157,6 +159,19 @@ final class InputRouter {
         self.dictation = dictation
         self.clipboard = clipboard
         self.feedback = feedback
+        self.sounds = sounds
+    }
+
+    private func playWindowSwitchCue() {
+        let style = appState.windowSwitchFeedback
+        switch style {
+        case .controllerTick:
+            feedback.play(.controllerPaperTick)
+        case .controllerPaper:
+            feedback.play(.controllerPaperBrush)
+        default:
+            sounds.playWindowSwitch(style: style)
+        }
     }
 
     func process(_ raw: ControllerSnapshot) {
@@ -395,7 +410,7 @@ final class InputRouter {
                 appState.touchpadMapState.highlightedWindow = hit
 
                 if hit?.id != prevID && hit != nil {
-                    feedback.play(.microTick)
+                    playWindowSwitchCue()
                 }
             }
         }
@@ -404,7 +419,7 @@ final class InputRouter {
             if appState.touchpadMapState.isActive && !touchCancelled && !touchClickedDuringContact {
                 if let win = appState.touchpadMapState.highlightedWindow {
                     ax.focusWindow(win)
-                    feedback.play(.confirm)
+                    playWindowSwitchCue()
                     appState.showToast(icon: "macwindow", title: win.ownerName, subtitle: win.title.isEmpty ? nil : win.title, duration: 1.1)
                 }
             }
@@ -473,10 +488,10 @@ final class InputRouter {
             r1PressActive = false
             if events.isCommandTabHeld {
                 events.releaseAppSwitcher()
-                feedback.play(.microTick)
+                playWindowSwitchCue()
             } else if wasActive && !r1UsedAsModifier && (s.timestamp - r1DownTime) < 0.28 {
                 events.pingPongLastApp()
-                feedback.play(.microTick)
+                playWindowSwitchCue()
             }
         }
 
@@ -560,10 +575,10 @@ final class InputRouter {
                 feedback.play(.microTick)
             case .left:
                 events.switchAppWindow(forward: false)
-                feedback.play(.microTick)
+                playWindowSwitchCue()
             case .right:
                 events.switchAppWindow(forward: true)
-                feedback.play(.microTick)
+                playWindowSwitchCue()
             default: break
             }
         }
@@ -785,10 +800,10 @@ final class InputRouter {
             switch dir {
             case .left:
                 events.stepAppSwitcher(forward: false)
-                feedback.play(.microTick)
+                playWindowSwitchCue()
             case .right:
                 events.stepAppSwitcher(forward: true)
-                feedback.play(.microTick)
+                playWindowSwitchCue()
             case .up:
                 events.sendTab(reverse: true)
                 feedback.play(.microTick)

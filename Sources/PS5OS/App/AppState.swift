@@ -258,6 +258,9 @@ final class AppState: ObservableObject {
     @Published var gridGapPixels: Double = 10 {
         didSet { UserDefaults.standard.set(gridGapPixels, forKey: "ps5os.gridGapPixels") }
     }
+    @Published var windowSwitchFeedback: WindowSwitchFeedbackStyle = .controllerTick {
+        didSet { UserDefaults.standard.set(windowSwitchFeedback.rawValue, forKey: "ps5os.windowSwitchFeedback") }
+    }
     @Published var enabled: Bool = true
 
     private var toastDismissTask: Task<Void, Never>?
@@ -271,6 +274,10 @@ final class AppState: ObservableObject {
         if d.object(forKey: "ps5os.hapticsEnabled") != nil { hapticsEnabled = d.bool(forKey: "ps5os.hapticsEnabled") }
         if d.object(forKey: "ps5os.adaptiveTriggersEnabled") != nil { adaptiveTriggersEnabled = d.bool(forKey: "ps5os.adaptiveTriggersEnabled") }
         if d.object(forKey: "ps5os.gridGapPixels") != nil { gridGapPixels = d.double(forKey: "ps5os.gridGapPixels") }
+        if let raw = d.string(forKey: "ps5os.windowSwitchFeedback"),
+           let style = WindowSwitchFeedbackStyle(rawValue: raw) {
+            windowSwitchFeedback = style
+        }
     }
 
     func showToast(icon: String, title: String, subtitle: String? = nil, duration: TimeInterval = 1.6) {

@@ -34,6 +34,8 @@ enum LightbarTheme {
 
 enum HapticCue {
     case microTick        // UI target magnet, subtle cell step
+    case controllerPaperTick // Ultra-crisp, high-sharpness papery click straight out of the DualSense (no heavy rumble)
+    case controllerPaperBrush // Soft 45ms papery whisper right out of the DualSense voice coils (no rumble)
     case majorTick        // Grid thirds/halves (cols/rows 4, 6, 8), window boundary
     case anchorThock      // Grid start corner anchor, click lock
     case confirm          // Grid commit, hint click, send prompt
@@ -174,6 +176,25 @@ final class HapticsAndLEDs {
         switch cue {
         case .microTick:
             playTransient(engine: defaultEngine, intensity: 0.24, sharpness: 0.85)
+
+        case .controllerPaperTick:
+            // Maximum sharpness + low intensity drives the DualSense voice-coil actuators as a crisp,
+            // dry papery acoustic tick right out of the controller without palm vibration.
+            playTransient(engine: defaultEngine, intensity: 0.18, sharpness: 1.0)
+
+        case .controllerPaperBrush:
+            // Short high-sharpness continuous whisper -> delicate paper-slide sound straight from the DualSense voice coils.
+            playPattern(engine: defaultEngine, events: [
+                CHHapticEvent(
+                    eventType: .hapticContinuous,
+                    parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.16),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 1.0)
+                    ],
+                    relativeTime: 0,
+                    duration: 0.045
+                )
+            ])
 
         case .majorTick:
             playTransient(engine: defaultEngine, intensity: 0.52, sharpness: 0.92)

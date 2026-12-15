@@ -8,6 +8,7 @@ struct MenuBarPopoverView: View {
     let onToggleGrid: () -> Void
     let onToggleCouchLock: () -> Void
     let onToggleHandsFreeDictation: () -> Void
+    let onPreviewWindowSound: (WindowSwitchFeedbackStyle) -> Void
     let onTestHaptics: () -> Void
     let onQuit: () -> Void
 
@@ -116,6 +117,22 @@ struct MenuBarPopoverView: View {
                 sliderRow("Scroll Speed", value: $appState.scrollSpeed, range: 0.4...2.2)
                 sliderRow("L2 Fine Speed", value: $appState.fineCursorScale, range: 0.10...0.60)
                 sliderRow("Grid Gap (\(Int(appState.gridGapPixels))px)", value: $appState.gridGapPixels, range: 0...24)
+
+                HStack {
+                    Text("Window Switch")
+                        .font(.system(size: 11, weight: .medium))
+                        .frame(width: 96, alignment: .leading)
+                    Picker("", selection: $appState.windowSwitchFeedback) {
+                        ForEach(WindowSwitchFeedbackStyle.allCases) { style in
+                            Text(style.rawValue).tag(style)
+                        }
+                    }
+                    .labelsHidden()
+                    .controlSize(.small)
+                    .onChange(of: appState.windowSwitchFeedback) { _, newValue in
+                        onPreviewWindowSound(newValue)
+                    }
+                }
 
                 HStack(spacing: 12) {
                     Toggle("Magnetism", isOn: $appState.magnetismEnabled)
