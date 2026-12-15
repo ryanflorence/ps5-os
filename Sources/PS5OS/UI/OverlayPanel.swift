@@ -30,7 +30,6 @@ final class OverlayCoordinator {
     private var vimiumPanel: NonActivatingOverlayPanel?
     private var touchpadPanel: NonActivatingOverlayPanel?
     private var dictationPanel: NonActivatingOverlayPanel?
-    private var textInputPanel: NonActivatingOverlayPanel?
     private var clipboardPanel: NonActivatingOverlayPanel?
     private var cheatSheetPanel: NonActivatingOverlayPanel?
     private var toastPanel: NonActivatingOverlayPanel?
@@ -44,7 +43,6 @@ final class OverlayCoordinator {
         syncVimiumOverlay()
         syncTouchpadOverlay()
         syncDictationOverlay()
-        syncTextInputOverlay()
         syncClipboardOverlay()
         syncCheatSheetOverlay()
         syncToastOverlay()
@@ -124,27 +122,6 @@ final class OverlayCoordinator {
         )
         ensurePanel(&dictationPanel, frame: frame, visible: appState.dictationState.isListening) {
             DictationHUDView(appState: appState)
-        }
-    }
-
-    private func syncTextInputOverlay() {
-        let shouldShow = appState.isInTextInput
-            && appState.mode == .normal
-            && !appState.dictationState.isListening
-            && !appState.touchpadMapState.isActive
-            && !appState.showCheatSheet
-        let screen = NSScreen.main ?? NSScreen.screens.first
-        let sf = screen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
-        let width: CGFloat = 650
-        let height: CGFloat = 44
-        let frame = CGRect(
-            x: sf.midX - width / 2,
-            y: sf.minY + 14,
-            width: width,
-            height: height
-        )
-        ensurePanel(&textInputPanel, frame: frame, visible: shouldShow) {
-            TextInputHUDView(appState: appState)
         }
     }
 
