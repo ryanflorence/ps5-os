@@ -48,7 +48,9 @@ struct MenuBarPopoverView: View {
                 Circle()
                     .fill(statusDotColor)
                     .frame(width: 8, height: 8)
-                Text(appState.mode == .normal ? appState.heldLayer.rawValue : appState.mode.rawValue)
+                Text(appState.mode == .normal
+                     ? (appState.heldLayer == .none && appState.isInTextInput ? "Text Input Mode" : appState.heldLayer.rawValue)
+                     : appState.mode.rawValue)
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                 Spacer()
                 if appState.hidSideChannelActive {

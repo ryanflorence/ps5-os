@@ -169,6 +169,7 @@ final class PS5OSAppDelegate: NSObject, NSApplicationDelegate {
     private func bindStateObservers() {
         Publishers.MergeMany(
             appState.$mode.map { _ in () }.eraseToAnyPublisher(),
+            appState.$isInTextInput.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
             appState.$showCheatSheet.map { _ in () }.eraseToAnyPublisher(),
             appState.$toast.map { _ in () }.eraseToAnyPublisher(),
             appState.$isConnected.map { _ in () }.eraseToAnyPublisher(),

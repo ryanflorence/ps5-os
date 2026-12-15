@@ -4,6 +4,7 @@ import GameController
 
 enum LightbarTheme {
     case normal
+    case textInput
     case dictatingDraft
     case dictatingSendArmed
     case gridMode
@@ -18,6 +19,7 @@ enum LightbarTheme {
     var gcColor: GCColor {
         switch self {
         case .normal: return GCColor(red: 0.12, green: 0.45, blue: 1.0)
+        case .textInput: return GCColor(red: 0.10, green: 0.85, blue: 0.65)
         case .dictatingDraft: return GCColor(red: 1.0, green: 0.52, blue: 0.06)
         case .dictatingSendArmed: return GCColor(red: 1.0, green: 0.14, blue: 0.18)
         case .gridMode: return GCColor(red: 0.10, green: 0.88, blue: 0.96)

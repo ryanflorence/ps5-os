@@ -85,6 +85,70 @@ final class AccessibilityEngine {
         return false
     }
 
+    /// Blurs / exits the currently focused text input cleanly across native macOS, Safari, and Electron apps (T3 Code)
+    /// without permanently moving the user's mouse cursor.
+    @discardableResult
+    func blurFocusedTextInput() -> Bool {
+        guard isTrusted else { return false }
+
+        // 1. Try native Accessibility unfocus first
+        let systemWide = AXUIElementCreateSystemWide()
+        var focusedRef: CFTypeRef?
+        if AXUIElementCopyAttributeValue(systemWide, kAXFocusedUIElementAttribute as CFString, &focusedRef) == .success,
+           let focusedRef {
+            let focusedEl = focusedRef as! AXUIElement
+            AXUIElementSetAttributeValue(focusedEl, kAXFocusedAttribute as CFString, kCFBooleanFalse)
+        }
+
+        if let (pid, window) = frontmostWindowElement() {
+            AXUIElementSetAttributeValue(window, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+            if !isFocusedElementTextInput() {
+                PS5Log.info("Blurred text input via AX")
+                return true
+            }
+
+            // 2. For Electron / web textboxes (T3 Code, Safari <textarea>) that ignore AXFocused=false,
+            // find a guaranteed neutral non-interactive spot on the active window, click it, and restore cursor!
+            if let winFrame = elementCGFrame(window) {
+                let axApp = AXUIElementCreateApplication(pid)
+                let probePoints: [CGPoint] = [
+                    CGPoint(x: winFrame.minX + 110, y: winFrame.minY + 14),
+                    CGPoint(x: winFrame.maxX - 110, y: winFrame.minY + 14),
+                    CGPoint(x: winFrame.minX + 12, y: winFrame.midY),
+                    CGPoint(x: winFrame.maxX - 12, y: winFrame.midY),
+                    CGPoint(x: winFrame.minX + 16, y: winFrame.maxY - 16),
+                    CGPoint(x: winFrame.maxX - 16, y: winFrame.maxY - 16)
+                ]
+
+                let neutralRoles: Set<String> = [
+                    "AXWindow", "AXToolbar", "AXGroup", "AXScrollArea", "AXSplitGroup", "AXWebArea", "AXStaticText"
+                ]
+
+                for pt in probePoints {
+                    var hitRef: AXUIElement?
+                    if AXUIElementCopyElementAtPosition(axApp, Float(pt.x), Float(pt.y), &hitRef) == .success,
+                       let hit = hitRef {
+                        let role = stringAttribute(hit, kAXRoleAttribute) ?? ""
+                        let subrole = stringAttribute(hit, kAXSubroleAttribute) ?? ""
+                        if neutralRoles.contains(role)
+                            && !isEditableInput(element: hit, role: role, subrole: subrole)
+                            && !hasAction(hit, kAXPressAction) {
+                            let savedCursor = events.currentCursorLocation
+                            events.leftClick(at: pt)
+                            events.moveCursor(to: savedCursor)
+                            PS5Log.info("Blurred text input via neutral click at \(pt) (role=\(role))")
+                            return true
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Final fallback: Escape
+        events.sendEscape()
+        return !isFocusedElementTextInput()
+    }
+
     // MARK: - Window Focusing & Manipulation
 
     func frontmostWindowElement() -> (pid: pid_t, element: AXUIElement)? {

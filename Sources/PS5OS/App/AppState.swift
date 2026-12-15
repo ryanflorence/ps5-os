@@ -214,6 +214,7 @@ final class AppState: ObservableObject {
     // Modes & layers
     @Published var mode: OSMode = .normal
     @Published var heldLayer: HeldLayer = .none
+    @Published var isInTextInput: Bool = false
     @Published var showCheatSheet: Bool = false
     @Published var activeAppName: String = ""
 

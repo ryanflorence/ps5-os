@@ -100,6 +100,14 @@ final class InputRouter {
 
     private var l2CirclePressActive = false
 
+    private var optionsPressActive = false
+    private var optionsDownTime: TimeInterval = 0
+    private var optionsHoldTriggered = false
+
+    // Text Input Mode detection throttling
+    private var lastTextInputPollTime: TimeInterval = 0
+    private var suppressTextInputPollUntil: TimeInterval = 0
+
     private var lastCrossClickTime: TimeInterval = 0
 
     private var l1CirclePressActive = false
@@ -274,6 +282,8 @@ final class InputRouter {
         l2CrossPressActive = false
         l2CrossHoldTriggered = false
         l2CirclePressActive = false
+        optionsPressActive = false
+        optionsHoldTriggered = false
         dpadHoldDir = nil
         if releaseMouseDrag && events.isLeftMouseDown {
             events.leftMouseUp()
@@ -526,6 +536,18 @@ final class InputRouter {
             }
         }
 
+        // Periodically detect whether macOS focus is inside a text input so Input Mode engages automatically!
+        if s.timestamp >= suppressTextInputPollUntil && (s.timestamp - lastTextInputPollTime) >= 0.18 {
+            lastTextInputPollTime = s.timestamp
+            let inInput = ax.isFocusedElementTextInput()
+            if inInput != appState.isInTextInput {
+                appState.isInTextInput = inInput
+                if appState.heldLayer == .none && !appState.dictationState.isListening {
+                    feedback.setLightbar(inInput ? .textInput : .normal)
+                }
+            }
+        }
+
         let l2Held = s.l2 > 0.25
         let nextLayer: HeldLayer = s.l1 ? .osLayer : (s.r1 ? .appFocus : (l2Held ? .editPrecision : .none))
 
@@ -544,7 +566,7 @@ final class InputRouter {
             appState.heldLayer = nextLayer
             if nextLayer == .none {
                 if !appState.dictationState.isListening {
-                    feedback.setLightbar(.normal)
+                    feedback.setLightbar(appState.isInTextInput ? .textInput : .normal)
                 }
             } else {
                 feedback.setLightbar(.layerShift)
@@ -570,23 +592,30 @@ final class InputRouter {
         cursor.updateCursor(snapshot: s, precisionADS: false)
         cursor.updateScroll(snapshot: s)
 
-        // D-Pad ↑/↓: Tabs/Threads · ←/→: App Windows (Cmd+`)
-        let bundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        // D-Pad:
+        //   • Text Input Mode: Arrow Keys (↑ ↓ ← →) to move the caret!
+        //   • Normal Mode: ↑/↓ Tabs/Threads · ←/→ App Windows (Cmd+`)
         if let dir = dpadTriggeredDirection(s, prev: p) {
-            switch dir {
-            case .up:
-                events.switchTab(next: false, frontmostBundleID: bundleID)
+            if appState.isInTextInput {
+                events.sendArrow(dir)
                 feedback.play(.microTick)
-            case .down:
-                events.switchTab(next: true, frontmostBundleID: bundleID)
-                feedback.play(.microTick)
-            case .left:
-                events.switchAppWindow(forward: false)
-                playWindowSwitchCue()
-            case .right:
-                events.switchAppWindow(forward: true)
-                playWindowSwitchCue()
-            default: break
+            } else {
+                let bundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+                switch dir {
+                case .up:
+                    events.switchTab(next: false, frontmostBundleID: bundleID)
+                    feedback.play(.microTick)
+                case .down:
+                    events.switchTab(next: true, frontmostBundleID: bundleID)
+                    feedback.play(.microTick)
+                case .left:
+                    events.switchAppWindow(forward: false)
+                    playWindowSwitchCue()
+                case .right:
+                    events.switchAppWindow(forward: true)
+                    playWindowSwitchCue()
+                default: break
+                }
             }
         }
 
@@ -599,26 +628,28 @@ final class InputRouter {
         }
         if edgeDown(s.cross, p.cross) && events.isLeftMouseDown {
             events.leftMouseUp()
+            // Re-check text input focus right after a click so Input Mode turns on/off immediately
+            lastTextInputPollTime = 0
         }
 
         // ○ Circle:
-        //   • Inside a text input: Tap = Undo recent dictation or Backspace (⌫) · Hold = Rapid Delete Word (⌥⌫)
+        //   • Inside a text input: Tap = Delete / Backspace (⌫) · Hold = Rapid Delete Word (⌥⌫)
         //   • Outside a text input: Tap = Esc · Double-Tap = Back (⌘[) · Hold = Close Tab (⌘W)
         if edgeUp(s.circle, p.circle) {
             circlePressActive = true
             circleDownTime = s.timestamp
             circleHoldTriggered = false
             circleChargeStage = 0
-            circleStartedInTextInput = ax.isFocusedElementTextInput()
-            circleDeleteRepeatTime = s.timestamp + 0.28
+            circleStartedInTextInput = appState.isInTextInput || ax.isFocusedElementTextInput()
+            circleDeleteRepeatTime = s.timestamp + 0.26
         }
         if circlePressActive && s.circle {
             let held = s.timestamp - circleDownTime
             if circleStartedInTextInput {
-                if held >= 0.28 && s.timestamp >= circleDeleteRepeatTime {
+                if held >= 0.26 && s.timestamp >= circleDeleteRepeatTime {
                     circleHoldTriggered = true
                     events.deleteLastWord()
-                    circleDeleteRepeatTime = s.timestamp + 0.13
+                    circleDeleteRepeatTime = s.timestamp + 0.125
                     feedback.play(.microTick)
                 }
             } else if !circleHoldTriggered {
@@ -640,11 +671,11 @@ final class InputRouter {
             let wasActive = circlePressActive
             circlePressActive = false
             if wasActive && !circleHoldTriggered {
-                if dictation.canUndoRecentDictation() {
-                    dictation.undoRecentDictation()
-                } else if circleStartedInTextInput {
+                if circleStartedInTextInput {
                     events.backspace()
                     feedback.play(.microTick)
+                } else if dictation.canUndoRecentDictation() {
+                    dictation.undoRecentDictation()
                 } else if (s.timestamp - lastCircleTapTime) < 0.34 {
                     lastCircleTapTime = 0
                     events.backNavigation()
@@ -678,29 +709,66 @@ final class InputRouter {
             }
         }
 
-        // △ Triangle: PS5-Vimium Hint Mode!
+        // △ Triangle: Quick Jump Mode!
         if edgeUp(s.triangle, p.triangle) {
             enterVimiumMode()
             return
         }
 
-        // Create: Warp to Active Text / Chat Input
+        // Create: Toggle Text Input Focus (when in Input Mode -> Blur/Exit cleanly; otherwise -> Warp into main text input!)
         if edgeUp(s.create, p.create) {
-            let result = ax.warpToPrimaryTextInput()
-            if result.found {
-                feedback.play(.confirm)
-                appState.showToast(icon: "text.cursor", title: "Focused Input", subtitle: result.label, duration: 1.0)
+            if appState.isInTextInput {
+                blurActiveTextInput(at: s.timestamp)
             } else {
-                feedback.play(.cancel)
-                appState.showToast(icon: "text.cursor", title: "No Text Input Found", duration: 1.1)
+                let result = ax.warpToPrimaryTextInput()
+                if result.found {
+                    appState.isInTextInput = true
+                    lastTextInputPollTime = s.timestamp
+                    feedback.setLightbar(.textInput)
+                    feedback.play(.confirm)
+                    appState.showToast(icon: "text.cursor", title: "Focused Input", subtitle: result.label, duration: 1.0)
+                } else {
+                    feedback.play(.cancel)
+                    appState.showToast(icon: "text.cursor", title: "No Text Input Found", duration: 1.1)
+                }
             }
         }
 
-        // Options: Return / Enter
-        if edgeUp(s.options, p.options) {
+        // Options:
+        //   • Inside Text Input Mode: Tap = Return/Send · Hold (0.36s) = Blur / Exit Input Mode (without sending!)
+        //   • Outside Text Input Mode: Tap = Return / Enter
+        if appState.isInTextInput {
+            if edgeUp(s.options, p.options) {
+                optionsPressActive = true
+                optionsDownTime = s.timestamp
+                optionsHoldTriggered = false
+            }
+            if optionsPressActive && s.options && !optionsHoldTriggered && (s.timestamp - optionsDownTime) >= 0.36 {
+                optionsHoldTriggered = true
+                optionsPressActive = false
+                blurActiveTextInput(at: s.timestamp)
+            }
+            if edgeDown(s.options, p.options) {
+                let wasActive = optionsPressActive
+                optionsPressActive = false
+                if wasActive && !optionsHoldTriggered {
+                    events.sendReturn()
+                    feedback.play(.microTick)
+                }
+            }
+        } else if edgeUp(s.options, p.options) {
             events.sendReturn()
             feedback.play(.microTick)
         }
+    }
+
+    private func blurActiveTextInput(at timestamp: TimeInterval) {
+        _ = ax.blurFocusedTextInput()
+        appState.isInTextInput = false
+        suppressTextInputPollUntil = timestamp + 0.55
+        feedback.setLightbar(.normal)
+        feedback.play(.cancel)
+        appState.showToast(icon: "escape", title: "Exited Input Mode", duration: 0.9)
     }
 
     // MARK: - L1 Layer (OS & Window Management)
@@ -751,6 +819,19 @@ final class InputRouter {
                 feedback.play(.confirm)
                 appState.showToast(icon: "macwindow", title: ly > 0 ? "Maximized Window" : "Centered 75%", duration: 0.9)
             }
+        }
+
+        // Inside Text Input Mode: L1 + D-Pad jumps by word (←/→ = ⌥←/→) or line start/end (↑/↓ = ⌘←/→)!
+        if appState.isInTextInput, let dir = dpadTriggeredDirection(s, prev: p) {
+            l1UsedAsModifier = true
+            switch dir {
+            case .left: events.sendArrow(.left, flags: .maskAlternate)
+            case .right: events.sendArrow(.right, flags: .maskAlternate)
+            case .up: events.sendArrow(.left, flags: .maskCommand)
+            case .down: events.sendArrow(.right, flags: .maskCommand)
+            default: break
+            }
+            feedback.play(.microTick)
         }
 
         // Face buttons under L1
@@ -878,9 +959,15 @@ final class InputRouter {
             feedback.play(.microTick)
         }
 
-        // L2 + D-Pad = Real Arrow Keys (with repeat)
+        // L2 + D-Pad:
+        //   • Inside Text Input Mode: Shift + Arrow Keys (select text!) — feels just like holding Shift!
+        //   • Outside Text Input Mode: Plain Arrow Keys (menus/lists)
         if let dir = dpadTriggeredDirection(s, prev: p) {
-            events.sendArrow(dir)
+            if appState.isInTextInput {
+                events.sendArrow(dir, flags: .maskShift)
+            } else {
+                events.sendArrow(dir)
+            }
             feedback.play(.microTick)
         }
 
