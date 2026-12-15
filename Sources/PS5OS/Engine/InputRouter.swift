@@ -137,6 +137,11 @@ final class InputRouter {
     private var r2DictationActive = false
     private var r2CancelledDuringHold = false
 
+    // R3 Interactive Clipboard Screen Capture tracking (supports both Hold-Drag-Release ✕ AND Tap ✕ -> Move -> Tap ✕)
+    private var isScreenCaptureActive = false
+    private var screenCaptureAnchored = false
+    private var screenCaptureAnchorPos = CGPoint.zero
+
     // Vimium finishing with R2
     private var pendingDictateAfterVimium = false
 
@@ -210,7 +215,14 @@ final class InputRouter {
             }
         }
 
-        // 4. Route Modal Modes
+        // 4. Interactive Clipboard Screen Capture (R3)
+        if isScreenCaptureActive {
+            handleScreenCaptureMode(s, prev: p)
+            prev = applyingSuppression(to: raw, mask: suppressedButtons)
+            return
+        }
+
+        // 5. Route Modal Modes
         switch appState.mode {
         case .grid:
             handleGridMode(s, prev: p)
@@ -316,6 +328,8 @@ final class InputRouter {
     }
 
     func toggleCouchLock() {
+        isScreenCaptureActive = false
+        screenCaptureAnchored = false
         swallowHeldButtons()
         if appState.mode == .couchLock {
             appState.mode = .normal
@@ -443,16 +457,9 @@ final class InputRouter {
             return
         }
 
-        // R3 -> Warp to Active Text / Chat Input
+        // R3 -> Interactive Clipboard Screen Capture (crosshair drag -> clipboard!)
         if edgeUp(s.r3, p.r3) {
-            let result = ax.warpToPrimaryTextInput()
-            if result.found {
-                feedback.play(.confirm)
-                appState.showToast(icon: "text.cursor", title: "Focused Input", subtitle: result.label, duration: 1.0)
-            } else {
-                feedback.play(.cancel)
-                appState.showToast(icon: "text.cursor", title: "No Text Input Found", duration: 1.1)
-            }
+            startClipboardScreenCapture()
             return
         }
 
@@ -677,11 +684,16 @@ final class InputRouter {
             return
         }
 
-        // Create: Screenshot region -> Clipboard
+        // Create: Warp to Active Text / Chat Input
         if edgeUp(s.create, p.create) {
-            feedback.play(.confirm)
-            appState.showToast(icon: "camera.viewfinder", title: "Screenshot → Clipboard", subtitle: "Drag region with Left Stick + ✕", duration: 1.5)
-            events.captureRegionToClipboard()
+            let result = ax.warpToPrimaryTextInput()
+            if result.found {
+                feedback.play(.confirm)
+                appState.showToast(icon: "text.cursor", title: "Focused Input", subtitle: result.label, duration: 1.0)
+            } else {
+                feedback.play(.cancel)
+                appState.showToast(icon: "text.cursor", title: "No Text Input Found", duration: 1.1)
+            }
         }
 
         // Options: Return / Enter
@@ -996,6 +1008,89 @@ final class InputRouter {
             dictation.finish(autoSend: false)
         } else {
             dictation.start(handsFree: true)
+        }
+    }
+
+    // MARK: - R3 Interactive Clipboard Screen Capture
+
+    private func startClipboardScreenCapture() {
+        swallowHeldButtons()
+        isScreenCaptureActive = true
+        screenCaptureAnchored = false
+        screenCaptureAnchorPos = .zero
+        feedback.setLightbar(.gridMode)
+        feedback.play(.anchorThock)
+        appState.showToast(
+            icon: "camera.viewfinder",
+            title: "Screen Capture → Clipboard",
+            subtitle: "✕ start & ✕ capture (or hold-drag ✕) · L2 fine aim · ○ cancel",
+            duration: 2.2
+        )
+
+        events.captureRegionToClipboard { [weak self] success in
+            guard let self else { return }
+            let wasActive = self.isScreenCaptureActive
+            self.isScreenCaptureActive = false
+            self.screenCaptureAnchored = false
+            if self.events.isLeftMouseDown {
+                self.events.leftMouseUp()
+            }
+            if self.appState.mode == .normal {
+                self.feedback.setLightbar(.normal)
+            }
+            if wasActive && success {
+                self.feedback.play(.confirm)
+                self.feedback.pulseLightbar(.successPulse, duration: 0.4)
+                self.appState.showToast(
+                    icon: "doc.on.clipboard.fill",
+                    title: "Screenshot Copied!",
+                    subtitle: "Paste with L2 + △ (or Hold □ for Clipboard Ring)",
+                    duration: 2.0
+                )
+            }
+        }
+    }
+
+    private func handleScreenCaptureMode(_ s: ControllerSnapshot, prev p: ControllerSnapshot) {
+        // Move crosshair smoothly with Left Stick + optional L2 fine precision (magnetism off for exact pixel framing)
+        cursor.updateCursor(snapshot: s, precisionADS: s.l2 > 0.15, disableMagnetism: true)
+
+        // Cancel with ○ or R3
+        if edgeUp(s.circle, p.circle) || edgeUp(s.r3, p.r3) {
+            isScreenCaptureActive = false
+            screenCaptureAnchored = false
+            swallowHeldButtons()
+            if events.isLeftMouseDown {
+                events.leftMouseUp()
+            }
+            events.sendEscape()
+            feedback.setLightbar(.normal)
+            feedback.play(.cancel)
+            return
+        }
+
+        // ✕ Cross: supports BOTH Two-Tap (✕ start -> move -> ✕ capture) AND Hold-Drag-Release ✕!
+        if edgeUp(s.cross, p.cross) {
+            if !screenCaptureAnchored {
+                screenCaptureAnchored = true
+                screenCaptureAnchorPos = events.currentCursorLocation
+                events.leftMouseDown(clickCount: 1)
+                feedback.play(.anchorThock)
+            } else {
+                // Second tap finishes drag & captures to clipboard!
+                screenCaptureAnchored = false
+                swallowHeldButtons(only: .cross, releaseMouseDrag: false)
+                events.leftMouseUp()
+            }
+        } else if edgeDown(s.cross, p.cross) && screenCaptureAnchored {
+            let nowPos = events.currentCursorLocation
+            let draggedDist = hypot(nowPos.x - screenCaptureAnchorPos.x, nowPos.y - screenCaptureAnchorPos.y)
+            if draggedDist > 12 {
+                // User held ✕ and dragged across a region -> release immediately captures!
+                screenCaptureAnchored = false
+                events.leftMouseUp()
+            }
+            // Otherwise (<12px): keep leftMouseDown latched so user can drag freely and tap ✕ again to capture!
         }
     }
 

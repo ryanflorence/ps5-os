@@ -355,11 +355,22 @@ final class EventSynthesizer {
         tapKey(kVK_ANSI_C, flags: .maskSecondaryFn)
     }
 
-    func captureRegionToClipboard() {
+    func captureRegionToClipboard(onFinished: (@MainActor (Bool) -> Void)? = nil) {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
         task.arguments = ["-i", "-c"]
-        try? task.run()
+        task.terminationHandler = { proc in
+            let success = (proc.terminationStatus == 0)
+            Task { @MainActor in
+                onFinished?(success)
+            }
+        }
+        do {
+            try task.run()
+        } catch {
+            PS5Log.error("screencapture failed to launch: \(error.localizedDescription)")
+            onFinished?(false)
+        }
     }
 
     // MARK: - Media & Volume Aux Keys

@@ -11,7 +11,7 @@ Control macOS with a **PS5 DualSense** controller and voice dictation — native
 | **Left Stick** | Magnetic cursor (snaps to clickable UI targets) | **Hold `L1`:** 1-flick quick window snaps (Left / Right / Max / Center 75%) · **Grid Mode:** Move grid cursor |
 | **Right Stick** | Smooth 120Hz analog scroll | **Hold `L1`:** Up = Mission Control, Down = App Exposé, Left/Right = Spaces · **Hold `L2`:** Zoom In/Out (`⌘+` / `⌘-`) · **Hold `R1`:** Up/Down = Volume, Left/Right = Prev/Next Track |
 | **L3** *(Left Stick Click)* | **Toggle 12×12 Liquid-Glass Grid** | — |
-| **R3** *(Right Stick Click)* | **Warp to Active Text / Chat Input** | — |
+| **R3** *(Right Stick Click)* | **Clipboard Screen Capture** *(crosshair: `✕` start → drag → `✕` capture, or hold-drag `✕`; `L2` fine aim; `○` cancel)* | — |
 | **D-Pad `↑ / ↓`** | Switch **Tabs / Threads** in active window *(per-app aware)* | **Hold `R1`:** Focus cycle (`Tab` / `⇧Tab`) · **Hold `L2`:** Arrow `↑ / ↓` |
 | **D-Pad `← / →`** | Switch **Windows** of active app (``⌘` `` / ``⌘⇧` ``) | **Hold `R1`:** Switch **Apps** (`⌘Tab` stays open until `R1` release) · **Hold `L2`:** Arrow `← / →` |
 | **`✕` Cross** | Left-click *(hold = drag, double-tap = double-click)* | **Hold `L2`:** Undo (`⌘Z`), hold = Select All (`⌘A`) · **Hold `L1`:** Maximize/Restore · **Hold `R1`:** Play/Pause Media |
@@ -23,7 +23,7 @@ Control macOS with a **PS5 DualSense** controller and voice dictation — native
 | **`L2` Trigger** | **Analog pull:** Smooth fine-grained cursor clutch + **Edit & Zoom Layer** | Can be feathered mid-drag with `✕` for surgical placement |
 | **`R2` Adaptive Trigger** | **Soft pull:** Dictate draft · **Squeeze past physical click wall:** Dictate + **Send (`Return`)** | Tap `○` mid-pull = cancel dictation |
 | **Touchpad** | **Drag thumb:** 1:1 desktop map highlights window under thumb → lift to focus · **Click:** Control Center | While highlighting: `○` cancels · `L3`/`L1` opens 12×12 Grid for that window |
-| **Create / Options** | **Create:** Region screenshot → clipboard (`L2 + Create` = Clear Input `⌘A ⌫`) · **Options:** `Return` (`L2 + Options` = `⇧Return` newline) | — |
+| **Create / Options** | **Create:** Warp to active text/chat input (`L2 + Create` = Clear Input `⌘A ⌫`) · **Options:** `Return` (`L2 + Options` = `⇧Return` newline) | — |
 | **PS / Mic Button** | **PS:** Tap = Controls Cheat Sheet HUD · Hold 1.5s = Couch Lock · **Mic:** Toggle hands-free dictation | — |
 
 ## Signature Modes

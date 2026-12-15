@@ -26,7 +26,7 @@ final class CursorEngine {
         self.feedback = feedback
     }
 
-    func updateCursor(snapshot: ControllerSnapshot, precisionADS: Bool) {
+    func updateCursor(snapshot: ControllerSnapshot, precisionADS: Bool, disableMagnetism: Bool = false) {
         let dt = snapshot.dt
         let deadzone: Double = 0.12
         let lx = Double(snapshot.leftX)
@@ -64,8 +64,8 @@ final class CursorEngine {
         next.x += stepX
         next.y += stepY
 
-        // Accessibility Cursor Magnetism (disabled while dragging so window/text drags feel 100% linear!)
-        if appState.magnetismEnabled && !events.isLeftMouseDown {
+        // Accessibility Cursor Magnetism (disabled while dragging or capturing screenshots so crosshair stays 100% linear!)
+        if appState.magnetismEnabled && !disableMagnetism && !events.isLeftMouseDown {
             let now = snapshot.timestamp
             if now - lastMagnetScanTime > 0.22 {
                 lastMagnetScanTime = now

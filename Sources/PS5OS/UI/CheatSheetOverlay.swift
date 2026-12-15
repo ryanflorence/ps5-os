@@ -6,11 +6,11 @@ struct CheatSheetOverlayView: View {
     private let leftColumn: [(String, String)] = [
         ("Left Stick", "Magnetic cursor · Hold L1: Quick window snaps"),
         ("Right Stick", "Smooth scroll · L1: Exposé/Spaces · L2: Zoom · R1: Volume"),
-        ("L3 / R3", "L3: 12×12 Liquid-Glass Grid · R3: Warp to Chat Input"),
+        ("L3 / R3", "L3: 12×12 Liquid-Glass Grid · R3: Screenshot → Clipboard"),
         ("D-Pad ↑ / ↓", "Switch Tabs / Threads · Hold R1: Tab / Shift+Tab focus"),
         ("D-Pad ← / →", "App Windows (⌘`) · Hold R1: App Switcher (⌘Tab)"),
         ("Touchpad", "Drag: 1:1 Desktop Window Map · Click: Control Center"),
-        ("Create / Options", "Create: Screenshot → Clipboard · Options: Return")
+        ("Create / Options", "Create: Warp to Chat Input · Options: Return")
     ]
 
     private let rightColumn: [(String, String)] = [
