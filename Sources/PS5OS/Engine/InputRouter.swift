@@ -549,7 +549,8 @@ final class InputRouter {
         }
 
         let l2Held = s.l2 > 0.25
-        let nextLayer: HeldLayer = s.l1 ? .osLayer : (s.r1 ? .appFocus : (l2Held ? .editPrecision : .none))
+        // Keep L2 active even if L1 is also pressed so L2+L1+D-Pad acts smoothly as Shift+Arrows without leaving the Edit layer!
+        let nextLayer: HeldLayer = l2Held ? .editPrecision : (s.l1 ? .osLayer : (s.r1 ? .appFocus : .none))
 
         // Transitioning between stances (e.g. releasing L1/R1/L2 while still pressing a face/D-Pad button):
         // swallow held non-modifier buttons so nothing leaks across layers — EXCEPT keep an active ✕ mouse drag alive
@@ -592,30 +593,24 @@ final class InputRouter {
         cursor.updateCursor(snapshot: s, precisionADS: false)
         cursor.updateScroll(snapshot: s)
 
-        // D-Pad:
-        //   • Text Input Mode: Arrow Keys (↑ ↓ ← →) to move the caret!
-        //   • Normal Mode: ↑/↓ Tabs/Threads · ←/→ App Windows (Cmd+`)
+        // D-Pad (unmodified): ALWAYS ↑/↓ Tabs/Threads · ←/→ App Windows (Cmd+`)
+        // (Never hijacked by focused text inputs so you can always keep cycling windows freely!)
         if let dir = dpadTriggeredDirection(s, prev: p) {
-            if appState.isInTextInput {
-                events.sendArrow(dir)
+            let bundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+            switch dir {
+            case .up:
+                events.switchTab(next: false, frontmostBundleID: bundleID)
                 feedback.play(.microTick)
-            } else {
-                let bundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-                switch dir {
-                case .up:
-                    events.switchTab(next: false, frontmostBundleID: bundleID)
-                    feedback.play(.microTick)
-                case .down:
-                    events.switchTab(next: true, frontmostBundleID: bundleID)
-                    feedback.play(.microTick)
-                case .left:
-                    events.switchAppWindow(forward: false)
-                    playWindowSwitchCue()
-                case .right:
-                    events.switchAppWindow(forward: true)
-                    playWindowSwitchCue()
-                default: break
-                }
+            case .down:
+                events.switchTab(next: true, frontmostBundleID: bundleID)
+                feedback.play(.microTick)
+            case .left:
+                events.switchAppWindow(forward: false)
+                playWindowSwitchCue()
+            case .right:
+                events.switchAppWindow(forward: true)
+                playWindowSwitchCue()
+            default: break
             }
         }
 
@@ -821,16 +816,10 @@ final class InputRouter {
             }
         }
 
-        // Inside Text Input Mode: L1 + D-Pad jumps by word (←/→ = ⌥←/→) or line start/end (↑/↓ = ⌘←/→)!
-        if appState.isInTextInput, let dir = dpadTriggeredDirection(s, prev: p) {
+        // L1 + D-Pad = Shift + Arrow Keys (select text!)
+        if let dir = dpadTriggeredDirection(s, prev: p) {
             l1UsedAsModifier = true
-            switch dir {
-            case .left: events.sendArrow(.left, flags: .maskAlternate)
-            case .right: events.sendArrow(.right, flags: .maskAlternate)
-            case .up: events.sendArrow(.left, flags: .maskCommand)
-            case .down: events.sendArrow(.right, flags: .maskCommand)
-            default: break
-            }
+            events.sendArrow(dir, flags: .maskShift)
             feedback.play(.microTick)
         }
 
@@ -959,11 +948,10 @@ final class InputRouter {
             feedback.play(.microTick)
         }
 
-        // L2 + D-Pad:
-        //   • Inside Text Input Mode: Shift + Arrow Keys (select text!) — feels just like holding Shift!
-        //   • Outside Text Input Mode: Plain Arrow Keys (menus/lists)
+        // L2 + D-Pad = Arrow Keys (↑ ↓ ← →); add L1 (L2 + L1 + D-Pad) = Shift + Arrow Keys (select text!)
         if let dir = dpadTriggeredDirection(s, prev: p) {
-            if appState.isInTextInput {
+            if s.l1 {
+                l1UsedAsModifier = true
                 events.sendArrow(dir, flags: .maskShift)
             } else {
                 events.sendArrow(dir)
