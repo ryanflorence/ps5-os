@@ -247,6 +247,12 @@ final class AppState: ObservableObject {
     @Published var fineCursorScale: Double = 0.22 {
         didSet { UserDefaults.standard.set(fineCursorScale, forKey: "ps5os.fineCursorScale") }
     }
+    @Published var gyroEnabled: Bool = true {
+        didSet { UserDefaults.standard.set(gyroEnabled, forKey: "ps5os.gyroEnabled") }
+    }
+    @Published var gyroSensitivity: Double = 1.0 {
+        didSet { UserDefaults.standard.set(gyroSensitivity, forKey: "ps5os.gyroSensitivity") }
+    }
     @Published var magnetismEnabled: Bool = true {
         didSet { UserDefaults.standard.set(magnetismEnabled, forKey: "ps5os.magnetismEnabled") }
     }
@@ -271,6 +277,8 @@ final class AppState: ObservableObject {
         if d.object(forKey: "ps5os.cursorSpeed") != nil { cursorSpeed = d.double(forKey: "ps5os.cursorSpeed") }
         if d.object(forKey: "ps5os.scrollSpeed") != nil { scrollSpeed = d.double(forKey: "ps5os.scrollSpeed") }
         if d.object(forKey: "ps5os.fineCursorScale") != nil { fineCursorScale = d.double(forKey: "ps5os.fineCursorScale") }
+        if d.object(forKey: "ps5os.gyroEnabled") != nil { gyroEnabled = d.bool(forKey: "ps5os.gyroEnabled") }
+        if d.object(forKey: "ps5os.gyroSensitivity") != nil { gyroSensitivity = d.double(forKey: "ps5os.gyroSensitivity") }
         if d.object(forKey: "ps5os.magnetismEnabled") != nil { magnetismEnabled = d.bool(forKey: "ps5os.magnetismEnabled") }
         if d.object(forKey: "ps5os.hapticsEnabled") != nil { hapticsEnabled = d.bool(forKey: "ps5os.hapticsEnabled") }
         if d.object(forKey: "ps5os.adaptiveTriggersEnabled") != nil { adaptiveTriggersEnabled = d.bool(forKey: "ps5os.adaptiveTriggersEnabled") }

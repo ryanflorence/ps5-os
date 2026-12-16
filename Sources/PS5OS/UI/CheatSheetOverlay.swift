@@ -20,7 +20,7 @@ struct CheatSheetOverlayView: View {
         ("△ Triangle", "Quick Jump · L1: New Tab · L2: Paste · R1: ⌘K"),
         ("L1 Bumper", "Tap: Spotlight (⌘Space) · Hold: OS / Window Layer"),
         ("R1 Bumper", "Tap: Ping-Pong Last App · Hold: App / Focus / Media"),
-        ("L2 / R2 Triggers", "L2: Analog Fine Cursor + Edit · R2: Dictate (Click Wall = Send ↵)")
+        ("L2 / R2 Triggers", "L2: Fine Cursor + Gyro Aim + Edit · R2: Dictate (Click Wall = Send ↵)")
     ]
 
     var body: some View {

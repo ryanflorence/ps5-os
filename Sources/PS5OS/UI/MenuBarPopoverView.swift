@@ -118,6 +118,7 @@ struct MenuBarPopoverView: View {
                 sliderRow("Cursor Speed", value: $appState.cursorSpeed, range: 0.4...2.0)
                 sliderRow("Scroll Speed", value: $appState.scrollSpeed, range: 0.4...2.2)
                 sliderRow("L2 Fine Speed", value: $appState.fineCursorScale, range: 0.10...0.60)
+                sliderRow("Gyro Speed", value: $appState.gyroSensitivity, range: 0.3...2.2)
                 sliderRow("Grid Gap (\(Int(appState.gridGapPixels))px)", value: $appState.gridGapPixels, range: 0...24)
 
                 HStack {
@@ -136,7 +137,8 @@ struct MenuBarPopoverView: View {
                     }
                 }
 
-                HStack(spacing: 12) {
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 6) {
+                    Toggle("Gyro Aim (L2)", isOn: $appState.gyroEnabled)
                     Toggle("Magnetism", isOn: $appState.magnetismEnabled)
                     Toggle("Haptics", isOn: $appState.hapticsEnabled)
                     Toggle("Triggers", isOn: $appState.adaptiveTriggersEnabled)

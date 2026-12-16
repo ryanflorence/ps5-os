@@ -20,7 +20,7 @@ Control macOS with a **PS5 DualSense** controller and voice dictation — native
 | **`△` Triangle** | **Toggle Quick Jump Mode** | **Hold `L2`:** Paste (`⌘V`) · **Hold `L1`:** New Tab (`⌘T`) · **Hold `R1`:** Command Palette (`⌘K`) |
 | **`L1` Bumper** | **Tap:** Spotlight (`⌘Space`) | **Hold:** OS & Window Management Layer |
 | **`R1` Bumper** | **Tap:** Ping-pong last 2 apps (`⌘Tab`) | **Hold:** App Switch (`←/→`), Focus Cycle (`↑/↓`), Volume / Media (`Right Stick` + Face) |
-| **`L2` Trigger** | **Analog pull:** Smooth fine-grained cursor clutch + **Edit & Zoom Layer** | Can be feathered mid-drag with `✕` for surgical placement |
+| **`L2` Trigger** | **Analog pull:** Smooth fine-grained cursor clutch + **World-Space Gyro Aim** + **Edit & Zoom Layer** | Can be feathered mid-drag with `✕` for surgical placement *(Gyro toggleable in Menu Bar)* |
 | **`R2` Adaptive Trigger** | **Soft pull:** Dictate draft · **Squeeze past physical click wall:** Dictate + **Send (`Return`)** | Tap `○` mid-pull = cancel dictation |
 | **Touchpad** | **Drag thumb:** 1:1 desktop map highlights window under thumb → lift to focus · **Click:** Control Center | While highlighting: `○` cancels · `L3`/`L1` opens 12×12 Grid for that window |
 | **Create / Options** | **Create:** Toggle Focus / **Blur** Text Input (`L2 + Create` = Clear Input `⌘A ⌫`) · **Options:** `Return` (**Hold in Input:** Blur · `L2 + Options` = `⇧Return` newline) | — |

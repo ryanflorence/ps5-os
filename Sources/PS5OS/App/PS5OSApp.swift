@@ -196,6 +196,12 @@ final class PS5OSAppDelegate: NSObject, NSApplicationDelegate {
                 self?.feedback.adaptiveTriggersEnabled = enabled
             }
             .store(in: &cancellables)
+
+        appState.$gyroEnabled
+            .sink { [weak self] enabled in
+                self?.controller.setMotionSensorsActive(enabled)
+            }
+            .store(in: &cancellables)
     }
 
     private func updateStatusIcon() {

@@ -44,10 +44,13 @@ struct ControllerSnapshot {
     /// Normalized 0...1 (top -> bottom)
     let touchpadY: CGFloat
 
-    // Gyro rotation rate (rad/s)
+    // Gyro rotation rate (rad/s) & acceleration (G, used for world-space gravity projection)
     let gyroX: Double
     let gyroY: Double
     let gyroZ: Double
+    let accelX: Double
+    let accelY: Double
+    let accelZ: Double
 }
 
 @MainActor
@@ -133,7 +136,7 @@ final class DualSenseManager {
 
     private func attach(controller: GCController) {
         activeController = controller
-        controller.motion?.sensorsActive = false
+        controller.motion?.sensorsActive = appState.gyroEnabled
 
         let isDS = controller.extendedGamepad is GCDualSenseGamepad
         appState.isConnected = true
@@ -149,8 +152,12 @@ final class DualSenseManager {
         appState.showToast(
             icon: "gamecontroller.fill",
             title: appState.controllerName,
-            subtitle: isDS ? "Adaptive Triggers · HD Haptics · Ready" : "Connected"
+            subtitle: isDS ? "Adaptive Triggers · HD Haptics · Gyro Ready" : "Connected"
         )
+    }
+
+    func setMotionSensorsActive(_ active: Bool) {
+        activeController?.motion?.sensorsActive = active
     }
 
     private func startPollLoop() {
@@ -219,6 +226,7 @@ final class DualSenseManager {
         }
 
         let rot = controller.motion?.rotationRate ?? GCRotationRate(x: 0, y: 0, z: 0)
+        let acc = controller.motion?.acceleration ?? GCAcceleration(x: 0, y: 0, z: -1)
 
         let snapshot = ControllerSnapshot(
             timestamp: now,
@@ -251,7 +259,10 @@ final class DualSenseManager {
             touchpadY: touchY,
             gyroX: rot.x,
             gyroY: rot.y,
-            gyroZ: rot.z
+            gyroZ: rot.z,
+            accelX: acc.x,
+            accelY: acc.y,
+            accelZ: acc.z
         )
 
         // Update live telemetry only when visibly changed to keep SwiftUI overhead near zero
