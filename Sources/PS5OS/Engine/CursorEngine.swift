@@ -93,7 +93,7 @@ final class CursorEngine {
             let l2Ramp = min(1.0, max(0.0, (l2Clamped - 0.12) / 0.35))
             let gain = 680.0 * appState.gyroSensitivity * l2Ramp * tighten * softFloor
 
-            let targetVX = worldYaw * gain
+            let targetVX = -worldYaw * gain
             let targetVY = -localPitch * gain
 
             // Light 1-pole smoothing removes high-frequency wrist jitter while staying ultra-responsive
