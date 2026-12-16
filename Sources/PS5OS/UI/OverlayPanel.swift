@@ -110,13 +110,15 @@ final class OverlayCoordinator {
     }
 
     private func syncDictationOverlay() {
-        let screen = NSScreen.main ?? NSScreen.screens.first
+        // Appear on whichever screen currently holds the cursor (or main screen) with tall transparent room to grow upward
+        let cursorAppKit = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first(where: { $0.frame.contains(cursorAppKit) }) ?? NSScreen.main ?? NSScreen.screens.first
         let sf = screen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
-        let width: CGFloat = 560
-        let height: CGFloat = 120
+        let width: CGFloat = min(680, sf.width - 48)
+        let height: CGFloat = min(520, sf.height * 0.65)
         let frame = CGRect(
             x: sf.midX - width / 2,
-            y: sf.minY + 34,
+            y: sf.minY + 20,
             width: width,
             height: height
         )
